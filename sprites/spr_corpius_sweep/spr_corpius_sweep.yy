@@ -1,10 +1,10 @@
 {
   "$GMSprite": "v2",
   "%Name": "spr_corpius_sweep",
-  "bboxMode": 0,
-  "bbox_bottom": 479,
-  "bbox_left": 0,
-  "bbox_right": 639,
+  "bboxMode": 2,
+  "bbox_bottom": 1085,
+  "bbox_left": 54,
+  "bbox_right": 1447,
   "bbox_top": 0,
   "collisionKind": 1,
   "collisionTolerance": 0,
@@ -22,7 +22,7 @@
   ],
   "gridX": 0,
   "gridY": 0,
-  "height": 480,
+  "height": 1086,
   "HTile": false,
   "layers": [
     {
@@ -132,8 +132,8 @@
     ],
     "visibleRange": null,
     "volume": 1,
-    "xorigin": 584,
-    "yorigin": 442
+    "xorigin": 1300,
+    "yorigin": 905
   },
   "swatchColours": null,
   "swfPrecision": 0.5,
@@ -143,5 +143,5 @@
   },
   "type": 0,
   "VTile": false,
-  "width": 640
+  "width": 1448
 }

@@ -41,6 +41,14 @@ En el explorador de recursos de GameMaker, **Menu** reúne la sala, el objeto, l
 
 El rayo normal hace **10** de daño, el rayo cargado **30**, el misil normal **24** y el misil cargado **48**. Al sobrecalentarse, ambas armas hacen la mitad de daño y aumentan el tiempo entre disparos. Suelta **Z** hasta que el calor baje al **35 %** para recuperar el rendimiento normal.
 
+## Colocar a Corpius en un nivel
+
+1. Coloca una instancia de `obj_boss_corpius` en la capa de instancias. Pon su origen a la altura del piso de una arena plana con las colisiones que usa el jugador, como `obj_test_solid`. Usa `rm_corpius_test` como referencia.
+2. Para limitar el recorrido en una sala grande, asigna en el código de creación de la instancia `arena_left` y `arena_right` a las coordenadas mínimas y máximas del origen del jefe. `activation_range` define la distancia horizontal de activación y vale 300 píxeles por defecto.
+3. Para abrir una salida o continuar la secuencia del nivel, consulta `boss_defeated` en la instancia. Tras la victoria, el jugador puede seguir avanzando. Si pierde, **R** reinicia la sala completa.
+
+Usa un Corpius por sala. Para probarlo de forma aislada, pon `rm_corpius_test` primero en **Room Manager → Room Order** y pulsa **F5**. En esa sala, **R** también reinicia después de ganar.
+
 ## Entregas del curso
 
 - **Primer avance (30–50 %)**. Mostrar el concepto y un tramo jugable del mismo plataformas que se presentará al final.

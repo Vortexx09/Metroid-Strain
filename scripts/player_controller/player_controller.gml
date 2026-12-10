@@ -13,7 +13,7 @@ function player_controller_step() {
         return;
     }
 
-    if (room == rm_corpius_test && boss_corpius_encounter_finished()) {
+    if (boss_corpius_blocks_player_input()) {
         beam_charge_steps = 0;
         missile_charge_steps = 0;
         image_speed = 0;
