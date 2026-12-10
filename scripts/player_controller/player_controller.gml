@@ -7,10 +7,23 @@ function player_controller_init() {
     wall_last_aim = undefined;
     pending_shot = undefined;
     player_audio_init();
-    beam_audio_init();
+    beam_sound_init();
 }
 
 function player_controller_step() {
+    if (keyboard_check_pressed(vk_escape)) {
+        room_goto(rm_main_menu);
+        return;
+    }
+
+    if (boss_corpius_blocks_player_input()) {
+        beam_charge_steps = 0;
+        missile_charge_steps = 0;
+        image_speed = 0;
+        beam_sound_charge_update(false);
+        return;
+    }
+
     player_shooting_step();
     var fire_pressed = keyboard_check_pressed(ord("Z"));
     if (hanging && !climbing) {
@@ -32,7 +45,7 @@ function player_controller_step() {
     if (!is_undefined(shot)) {
         pending_shot = shot;
     }
-    beam_audio_charge_update(missile_charge_steps >= 8 || beam_charge_steps > beam_charge_delay);
+    beam_sound_charge_update(missile_charge_steps >= 8 || beam_charge_steps > beam_charge_delay);
 
     if (hanging && !climbing && !is_undefined(pending_shot)) {
         wall_aiming = true;

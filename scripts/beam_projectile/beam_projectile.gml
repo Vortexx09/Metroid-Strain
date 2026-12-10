@@ -25,7 +25,7 @@ function beam_projectile_init() {
 }
 
 function beam_projectile_impact(_x, _y) {
-    beam_audio_impact(is_missile);
+    beam_sound_impact(is_missile);
     if (!power_beam) {
         instance_destroy();
         return;
@@ -58,6 +58,7 @@ function beam_projectile_step() {
         return;
     }
 
+    var boss = instance_find(obj_boss_corpius, 0);
     // Resolve nearby impacts in travel order so the first obstacle stops the shot.
     repeat (beam_speed) {
         var next_x = x + beam_dx;
@@ -77,6 +78,17 @@ function beam_projectile_step() {
             target.apply_damage(shot_damage);
             beam_projectile_impact(next_x, next_y);
             return;
+        }
+
+        if (boss != noone) {
+            var hit_boss = false;
+            with (boss) {
+                hit_boss = boss_corpius_projectile_hit(next_x, next_y, other.shot_damage);
+            }
+            if (hit_boss) {
+                beam_projectile_impact(next_x, next_y);
+                return;
+            }
         }
 
         x = next_x;

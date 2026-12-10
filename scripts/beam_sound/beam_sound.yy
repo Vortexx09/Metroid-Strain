@@ -1,9 +1,9 @@
 {
   "$GMScript":"v1",
-  "%Name":"beam_audio",
+  "%Name":"beam_sound",
   "isCompatibility":false,
   "isDnD":false,
-  "name":"beam_audio",
+  "name":"beam_sound",
   "parent":{
     "name":"Beam",
     "path":"folders/Scripts/Beam.yy",

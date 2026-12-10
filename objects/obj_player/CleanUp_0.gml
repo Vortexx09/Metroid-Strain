@@ -1,1 +1,1 @@
-beam_audio_cleanup();
+beam_sound_cleanup();

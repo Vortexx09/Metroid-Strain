@@ -18,7 +18,11 @@ Proyecto universitario de plataformas 2D y exploración, en desarrollo con GameM
 
 1. En GameMaker, selecciona **File → Open Project** y abre [Metroid-Strain.yyp](Metroid-Strain.yyp).
 2. En el selector de destinos, elige **Windows → VM** o **Ubuntu → VM**, según tu sistema.
-3. Pulsa **F5** para abrir `rm_overworld`. Para probar el daño, los misiles y los blancos, coloca `rm_basic_movement_test` primero en el orden de salas. Si falla la compilación, revisa el primer error en **Output**. [Manual del menú Build](https://manual.gamemaker.io/lts/en/IDE_Navigation/Menus/The_Build_Menu.htm)
+3. Pulsa **F5** para abrir el menú principal y elige **Jugar** para entrar a `rm_overworld`. Para probar el daño, los misiles y los blancos, coloca `rm_basic_movement_test` primero en el orden de salas. Si falla la compilación, revisa el primer error en **Output**. [Manual del menú Build](https://manual.gamemaker.io/lts/en/IDE_Navigation/Menus/The_Build_Menu.htm)
+
+El menú se puede usar con el mouse o con **↑ / ↓** y **Enter**. **Configuración** reúne el volumen general y la lista de controles en una pantalla. El volumen se guarda para la próxima vez. Desde la partida, **Esc** vuelve al menú y **Jugar** empieza una partida nueva.
+
+En el explorador de recursos de GameMaker, **Menu** reúne la sala, el objeto, los scripts y el fondo de asteroides en **Images**. El dibujo y la tipografía del menú se configuran en `main_menu_presentation.gml`.
 
 ## Controles de la sala de pruebas
 
@@ -36,6 +40,14 @@ Proyecto universitario de plataformas 2D y exploración, en desarrollo con GameM
 | Cambiar de arma | **Q**, después de recoger un power-up naranja. Cada power-up añade **5 misiles**. |
 
 El rayo normal hace **10** de daño, el rayo cargado **30**, el misil normal **24** y el misil cargado **48**. Al sobrecalentarse, ambas armas hacen la mitad de daño y aumentan el tiempo entre disparos. Suelta **Z** hasta que el calor baje al **35 %** para recuperar el rendimiento normal.
+
+## Colocar a Corpius en un nivel
+
+1. Coloca una instancia de `obj_boss_corpius` en la capa de instancias. Pon su origen a la altura del piso de una arena plana con las colisiones que usa el jugador, como `obj_test_solid`. Usa `rm_corpius_test` como referencia.
+2. Para limitar el recorrido en una sala grande, asigna en el código de creación de la instancia `arena_left` y `arena_right` a las coordenadas mínimas y máximas del origen del jefe. `activation_range` define la distancia horizontal de activación y vale 300 píxeles por defecto.
+3. Para abrir una salida o continuar la secuencia del nivel, consulta `boss_defeated` en la instancia. Tras la victoria, el jugador puede seguir avanzando. Si pierde, **R** reinicia la sala completa.
+
+Usa un Corpius por sala. Para probarlo de forma aislada, pon `rm_corpius_test` primero en **Room Manager → Room Order** y pulsa **F5**. En esa sala, **R** también reinicia después de ganar.
 
 ## Entregas del curso
 

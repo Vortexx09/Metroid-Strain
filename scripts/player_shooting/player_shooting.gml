@@ -42,7 +42,7 @@ function player_shooting_step() {
         missile_selected = !missile_selected;
         beam_charge_steps = 0;
         missile_charge_steps = 0;
-        beam_audio_switch();
+        beam_sound_switch();
     }
 }
 
@@ -153,11 +153,11 @@ function player_shooting_fire(_terrain, _aim, _charged) {
     if (!missile_selected && _charged) {
         array_push(beam_fire_effects, beam_animator_charged_flash(muzzle_x, muzzle_y, shot_angle));
     }
-    beam_audio_fired(missile_selected, _charged);
+    beam_sound_fired(missile_selected, _charged);
     var blocked_at_muzzle = collision_line(beam_x, beam_y, muzzle_x, muzzle_y, _terrain, true, true) != noone;
     if (blocked_at_muzzle) {
         if (missile_selected) {
-            beam_audio_impact(missile_selected);
+            beam_sound_impact(missile_selected);
             return;
         }
         // Coloca el efecto en el primer tramo que toca la superficie.
