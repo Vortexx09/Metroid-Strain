@@ -13,6 +13,14 @@ function player_controller_step() {
         return;
     }
 
+    if (boss_corpius_blocks_player_input()) {
+        beam_charge_steps = 0;
+        missile_charge_steps = 0;
+        image_speed = 0;
+        weapon_audio_charge_update(false);
+        return;
+    }
+
     player_shooting_step();
     var fire_pressed = keyboard_check_pressed(ord("Z"));
     var movement = player_movement_step(fire_pressed);
