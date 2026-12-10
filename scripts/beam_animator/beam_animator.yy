@@ -1,0 +1,13 @@
+{
+  "$GMScript":"v1",
+  "%Name":"beam_animator",
+  "isCompatibility":false,
+  "isDnD":false,
+  "name":"beam_animator",
+  "parent":{
+    "name":"Beam",
+    "path":"folders/Scripts/Beam.yy",
+  },
+  "resourceType":"GMScript",
+  "resourceVersion":"2.0",
+}

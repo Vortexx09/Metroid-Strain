@@ -1,1 +1,1 @@
-weapon_projectile_init();
+beam_projectile_init();

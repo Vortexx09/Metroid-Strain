@@ -1,1 +1,1 @@
-weapon_projectile_step();
+beam_projectile_step();

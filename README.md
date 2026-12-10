@@ -31,8 +31,8 @@ En el explorador de recursos de GameMaker, **Menu** reúne la sala, el objeto, l
 | Moverse | **← / →**. Al invertir la dirección en suelo, el jugador gira en el sitio y arranca si mantienes la nueva flecha durante 100 ms. Al aterrizar, la velocidad vuelve a cero. Si mantienes la flecha, acelera de nuevo en el paso siguiente. |
 | Saltar | **Espacio** o **W**. Suelta la tecla durante el ascenso para hacer un salto más bajo. Saltar con dirección inicia una voltereta que conserva la velocidad horizontal al soltar la flecha. |
 | Agarrarse a un borde | Mantén la dirección hacia la plataforma al caer junto al borde. |
-| Subir desde un borde | **↑** o **W** |
-| Saltar desde un borde | **Espacio** + dirección contraria al borde |
+| Subir desde un borde | Mantén la flecha hacia la saliente y pulsa **Espacio** o **W**. También puedes usar **↑** o pulsar **W** sin dirección. |
+| Saltar desde un borde | Mantén la flecha contraria a la saliente y pulsa **Espacio** o **W**. |
 | Saltar desde una pared | Pulsa **Espacio** mientras tocas una pared en el aire. |
 | Apuntar | **A / S** para las diagonales, **↑ / ↓** para arriba y abajo. Al correr, **↑ / ↓** también apuntan en diagonal. **J / L** orientan al jugador a izquierda y derecha, e **I / K** también permiten apuntar arriba y abajo. |
 | Disparar | Pulsa **Z** para disparar. Mientras corres, se mantiene la pose de disparo hasta que dejes de correr o cambies de dirección. Pulsar **Z** durante la voltereta pasa a un salto normal. Con el rayo seleccionado, mantén **Z** hasta que el HUD indique **Rayo cargado** y suéltala para lanzarlo. |

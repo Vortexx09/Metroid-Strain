@@ -10,6 +10,9 @@ function player_shooting_init() {
     shoot_pose_steps = 0;
     shoot_pose_duration = 6;
     beam_charge_steps = 0;
+    beam_full_visual_frame = 0;
+    beam_visual_aim = { x: 0, y: 0 };
+    beam_fire_effects = [];
     beam_charge_delay = 15;
     beam_charge_full = 65;
     weapon_heat = 0;
@@ -18,6 +21,13 @@ function player_shooting_init() {
 }
 
 function player_shooting_step() {
+    beam_fire_effects = beam_animator_update_effects(beam_fire_effects);
+    if (beam_charge_steps >= beam_charge_full) {
+        beam_full_visual_frame += sprite_get_speed(spr_beam_power_charging_b) * delta_time / 1000000;
+        beam_full_visual_frame = beam_full_visual_frame mod sprite_get_number(spr_beam_power_charging_b);
+    } else {
+        beam_full_visual_frame = 0;
+    }
     shot_cooldown = max(0, shot_cooldown - 1);
     shoot_pose_steps = max(0, shoot_pose_steps - 1);
     heat_recovery_delay = max(0, heat_recovery_delay - 1);
@@ -32,20 +42,24 @@ function player_shooting_step() {
         missile_selected = !missile_selected;
         beam_charge_steps = 0;
         missile_charge_steps = 0;
-        weapon_audio_switch();
+        beam_sound_switch();
     }
 }
 
-function player_shooting_aim(_running) {
+function player_shooting_aim(_running, _idle_jumping = false) {
     var aim_x = keyboard_check(ord("L")) - keyboard_check(ord("J"));
     var aim_y = keyboard_check(ord("K")) - keyboard_check(ord("I"));
     var forward = facing_right ? 1 : -1;
+    var arrow_aim_x = _running ? forward : 0;
+    if (_idle_jumping) {
+        arrow_aim_x = keyboard_check(vk_right) - keyboard_check(vk_left);
+    }
 
     if (keyboard_check(vk_up)) {
-        return { x: _running ? forward : 0, y: -1 };
+        return { x: arrow_aim_x, y: -1 };
     }
     if (keyboard_check(vk_down)) {
-        return { x: _running ? forward : 0, y: 1 };
+        return { x: arrow_aim_x, y: 1 };
     }
     if (keyboard_check(ord("A"))) {
         return { x: forward, y: -1 };
@@ -64,7 +78,8 @@ function player_shooting_prepare(_pressed) {
     var fire_key = ord("Z");
     var released = keyboard_check_released(fire_key);
     var held = keyboard_check(fire_key);
-    var releasing_charge = !missile_selected && released && beam_charge_steps > beam_charge_delay;
+    var can_charge_beam = !missile_selected && player_powerups_has(PlayerPowerup.ChargeBeam);
+    var releasing_charge = can_charge_beam && released && beam_charge_steps > beam_charge_delay;
     var charged = releasing_charge && beam_charge_steps >= beam_charge_full;
     var firing = _pressed || releasing_charge;
     if (missile_selected) {
@@ -75,7 +90,7 @@ function player_shooting_prepare(_pressed) {
         } else if (!held || missile_ammo == 0) {
             missile_charge_steps = 0;
         }
-    } else if (held) {
+    } else if (can_charge_beam && held) {
         beam_charge_steps = min(beam_charge_steps + 1, beam_charge_full);
     } else {
         beam_charge_steps = 0;
@@ -84,7 +99,6 @@ function player_shooting_prepare(_pressed) {
         return undefined;
     }
 
-    shoot_pose_steps = shoot_pose_duration;
     if (missile_selected) {
         missile_ammo--;
     }
@@ -96,27 +110,71 @@ function player_shooting_prepare(_pressed) {
     return charged;
 }
 
-function player_shooting_fire(_terrain, _aim, _charged) {
+function player_shooting_angle(_aim) {
     var aim_x = _aim.x;
     var aim_y = _aim.y;
     if (aim_x == 0 && aim_y == 0) {
         aim_x = facing_right ? 1 : -1;
     }
 
-    var shot_angle = point_direction(0, 0, aim_x, aim_y);
+    return point_direction(0, 0, aim_x, aim_y);
+}
+
+function player_shooting_origin(_shot_angle, _muzzle_override = undefined) {
     var beam_x = x + 16;
-    var beam_y = y + 12;
-    var muzzle_x = beam_x + lengthdir_x(14, shot_angle);
-    var muzzle_y = beam_y + lengthdir_y(14, shot_angle);
-    var muzzle = player_shooting_muzzle(sprite_index, image_index);
+    var beam_y = y + (crouching ? 20 : 12);
+    var muzzle_x = beam_x + lengthdir_x(14, _shot_angle);
+    var muzzle_y = beam_y + lengthdir_y(14, _shot_angle);
+    // Las coordenadas de IdleJump están indexadas desde la secuencia anterior al nuevo fotograma de giro.
+    var muzzle_frame = animator.state == PlayerAnimationState.IdleJump ? image_index - 1 : image_index;
+    var muzzle = is_undefined(_muzzle_override)
+        ? player_shooting_muzzle(sprite_index, muzzle_frame) : _muzzle_override;
     if (!is_undefined(muzzle)) {
-        muzzle_x = x - 16 + muzzle[0];
-        muzzle_y = y - 16 + muzzle[1];
+        var position = player_presentation_sprite_position();
+        var sprite_x = position.x - sprite_get_xoffset(sprite_index);
+        var sprite_y = position.y - sprite_get_yoffset(sprite_index);
+        muzzle_x = sprite_x + muzzle[0];
+        muzzle_y = sprite_y + muzzle[1];
+        if (wall_aiming) {
+            beam_x = sprite_x + (facing_right ? 36 : 27);
+            beam_y = sprite_y + (facing_right ? 33 : 42);
+        }
     }
-    weapon_audio_fired(missile_selected, _charged);
-    if (collision_line(beam_x, beam_y, muzzle_x, muzzle_y, _terrain, true, true) != noone) {
-        weapon_audio_impact(missile_selected);
-        return;
+    return { x: muzzle_x, y: muzzle_y, base_x: beam_x, base_y: beam_y };
+}
+
+function player_shooting_fire(_terrain, _aim, _charged) {
+    var shot_angle = player_shooting_angle(_aim);
+    var origin = player_shooting_origin(shot_angle);
+    var muzzle_x = origin.x;
+    var muzzle_y = origin.y;
+    var beam_x = origin.base_x;
+    var beam_y = origin.base_y;
+    if (!missile_selected && _charged) {
+        array_push(beam_fire_effects, beam_animator_charged_flash(muzzle_x, muzzle_y, shot_angle));
+    }
+    beam_sound_fired(missile_selected, _charged);
+    var blocked_at_muzzle = collision_line(beam_x, beam_y, muzzle_x, muzzle_y, _terrain, true, true) != noone;
+    if (blocked_at_muzzle) {
+        if (missile_selected) {
+            beam_sound_impact(missile_selected);
+            return;
+        }
+        // Coloca el efecto en el primer tramo que toca la superficie.
+        var segments = ceil(point_distance(beam_x, beam_y, muzzle_x, muzzle_y));
+        var previous_x = beam_x;
+        var previous_y = beam_y;
+        for (var i = 1; i <= segments; i++) {
+            var next_x = lerp(beam_x, muzzle_x, i / segments);
+            var next_y = lerp(beam_y, muzzle_y, i / segments);
+            if (collision_line(previous_x, previous_y, next_x, next_y, _terrain, true, true) != noone) {
+                muzzle_x = next_x;
+                muzzle_y = next_y;
+                break;
+            }
+            previous_x = next_x;
+            previous_y = next_y;
+        }
     }
     var base_damage = missile_selected ? 24 : 10;
     if (_charged) {
@@ -126,6 +184,7 @@ function player_shooting_fire(_terrain, _aim, _charged) {
         direction: shot_angle,
         is_missile: missile_selected,
         is_charged: _charged,
+        impact_on_spawn: blocked_at_muzzle,
         shot_damage: weapon_overheated ? base_damage * 0.5 : base_damage,
         terrain: _terrain
     });
@@ -135,10 +194,50 @@ function player_shooting_fire(_terrain, _aim, _charged) {
 function player_shooting_muzzle(_sprite, _frame) {
     var points;
     switch (_sprite) {
-        case spr_samus_idleshoot_d_l:
-            return [22, 42];
-        case spr_samus_idleshoot_d_r:
-            return [41, 42];
+        case spr_samus_idle_l:         return [16, 25];
+        case spr_samus_idle_r:         return [47, 25];
+        case spr_samus_idle_u_l:       return [29, 3];
+        case spr_samus_idle_u_r:       return [34, 3];
+        case spr_samus_idle_du_l:      return [18, 13];
+        case spr_samus_idle_du_r:      return [44, 13];
+        case spr_samus_idle_dd_l:      return [18, 31];
+        case spr_samus_idle_dd_r:      return [45, 31];
+        case spr_samus_crouchidle_l:     return [15, 35];
+        case spr_samus_crouchidle_r:     return [47, 35];
+        case spr_samus_crouchidle_du_l:  return [15, 19];
+        case spr_samus_crouchidle_du_r:  return [48, 19];
+        case spr_samus_crouchidle_dd_l:  return [17, 40];
+        case spr_samus_crouchidle_dd_r:  return [46, 40];
+        case spr_samus_crouchshoot_l:    return [17, 35];
+        case spr_samus_crouchshoot_r:    return [45, 35];
+        case spr_samus_crouchshoot_du_l: return [16, 19];
+        case spr_samus_crouchshoot_du_r: return [46, 19];
+        case spr_samus_crouchshoot_dd_l: return [18, 39];
+        case spr_samus_crouchshoot_dd_r: return [45, 39];
+        case spr_samus_wallshoot_l:    return [47, 42];
+        case spr_samus_wallshoot_r:    return [15, 33];
+        case spr_samus_wallshoot_d_l:  return [32, 53];
+        case spr_samus_wallshoot_d_r:  return [32, 47];
+        case spr_samus_wallshoot_dd_l: return [44, 51];
+        case spr_samus_wallshoot_dd_r: return [20, 38];
+        case spr_samus_wallshoot_du_l: return [43, 33];
+        case spr_samus_wallshoot_du_r: return [18, 23];
+        case spr_samus_wallshoot_u_l:  return [31, 23];
+        case spr_samus_wallshoot_u_r:  return [31, 14];
+        case spr_samus_wallidle_l:    return [48, 42];
+        case spr_samus_wallidle_r:    return [14, 33];
+        case spr_samus_wallidle_d_l:  return [32, 55];
+        case spr_samus_wallidle_d_r:  return [32, 48];
+        case spr_samus_wallidle_dd_l: return [44, 51];
+        case spr_samus_wallidle_dd_r: return [19, 41];
+        case spr_samus_wallidle_du_l: return [43, 31];
+        case spr_samus_wallidle_du_r: return [18, 22];
+        case spr_samus_wallidle_u_l:  return [31, 22];
+        case spr_samus_wallidle_u_r:  return [31, 13];
+        case spr_samus_idle_d_l:        return [26, 40];
+        case spr_samus_idle_d_r:        return [38, 40];
+        case spr_samus_idleshoot_d_l:   return [26, 38];
+        case spr_samus_idleshoot_d_r:   return [37, 39];
         case spr_samus_idleshoot_dd_l:
             return [16, 32];
         case spr_samus_idleshoot_dd_r:

@@ -1,1 +1,1 @@
-weapon_projectile_draw();
+beam_projectile_draw();

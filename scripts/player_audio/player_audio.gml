@@ -21,6 +21,7 @@ function player_audio_step(_movement) {
                 audio_play_sound(snd_player_spin_jump, 1, false);
                 break;
             case PlayerJumpKind.Wall:
+            case PlayerJumpKind.Grab:
                 audio_play_sound(snd_player_wall_jump, 1, false);
                 break;
             case PlayerJumpKind.None:
