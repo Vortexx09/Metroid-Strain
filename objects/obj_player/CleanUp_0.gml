@@ -1,1 +1,1 @@
-weapon_audio_cleanup();
+beam_audio_cleanup();

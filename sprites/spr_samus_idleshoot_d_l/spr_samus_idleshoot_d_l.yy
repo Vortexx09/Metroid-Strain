@@ -3,7 +3,7 @@
   "%Name":"spr_samus_idleshoot_d_l",
   "bboxMode":0,
   "bbox_bottom":47,
-  "bbox_left":15,
+  "bbox_left":19,
   "bbox_right":42,
   "bbox_top":15,
   "collisionKind":1,

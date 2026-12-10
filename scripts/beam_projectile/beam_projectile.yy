@@ -1,0 +1,13 @@
+{
+  "$GMScript":"v1",
+  "%Name":"beam_projectile",
+  "isCompatibility":false,
+  "isDnD":false,
+  "name":"beam_projectile",
+  "parent":{
+    "name":"Beam",
+    "path":"folders/Scripts/Beam.yy",
+  },
+  "resourceType":"GMScript",
+  "resourceVersion":"2.0",
+}
