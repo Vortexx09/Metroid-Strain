@@ -1,0 +1,13 @@
+{
+  "$GMScript":"v1",
+  "%Name":"main_menu",
+  "isCompatibility":false,
+  "isDnD":false,
+  "name":"main_menu",
+  "parent":{
+    "name":"Scripts",
+    "path":"folders/Menu/Scripts.yy",
+  },
+  "resourceType":"GMScript",
+  "resourceVersion":"2.0",
+}

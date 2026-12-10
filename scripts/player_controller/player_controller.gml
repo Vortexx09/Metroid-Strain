@@ -8,6 +8,11 @@ function player_controller_init() {
 }
 
 function player_controller_step() {
+    if (keyboard_check_pressed(vk_escape)) {
+        room_goto(rm_main_menu);
+        return;
+    }
+
     player_shooting_step();
     var fire_pressed = keyboard_check_pressed(ord("Z"));
     var movement = player_movement_step(fire_pressed);

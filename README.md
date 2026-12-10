@@ -18,7 +18,11 @@ Proyecto universitario de plataformas 2D y exploración, en desarrollo con GameM
 
 1. En GameMaker, selecciona **File → Open Project** y abre [Metroid-Strain.yyp](Metroid-Strain.yyp).
 2. En el selector de destinos, elige **Windows → VM** o **Ubuntu → VM**, según tu sistema.
-3. Pulsa **F5** para abrir `rm_overworld`. Para probar el daño, los misiles y los blancos, coloca `rm_basic_movement_test` primero en el orden de salas. Si falla la compilación, revisa el primer error en **Output**. [Manual del menú Build](https://manual.gamemaker.io/lts/en/IDE_Navigation/Menus/The_Build_Menu.htm)
+3. Pulsa **F5** para abrir el menú principal y elige **Jugar** para entrar a `rm_overworld`. Para probar el daño, los misiles y los blancos, coloca `rm_basic_movement_test` primero en el orden de salas. Si falla la compilación, revisa el primer error en **Output**. [Manual del menú Build](https://manual.gamemaker.io/lts/en/IDE_Navigation/Menus/The_Build_Menu.htm)
+
+El menú se puede usar con el mouse o con **↑ / ↓** y **Enter**. **Configuración** reúne el volumen general y la lista de controles en una pantalla. El volumen se guarda para la próxima vez. Desde la partida, **Esc** vuelve al menú y **Jugar** empieza una partida nueva.
+
+En el explorador de recursos de GameMaker, **Menu** reúne la sala, el objeto, los scripts y el fondo de asteroides en **Images**. El dibujo y la tipografía del menú se configuran en `main_menu_presentation.gml`.
 
 ## Controles de la sala de pruebas
 
