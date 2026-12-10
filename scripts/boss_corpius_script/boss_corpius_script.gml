@@ -1,0 +1,245 @@
+enum CorpiusPose {
+    Idle,
+    Walk,
+    Windup,
+    Sweep,
+    Recover
+}
+
+function boss_corpius_init() {
+    boss_pose = CorpiusPose.Idle;
+    boss_pose_steps = 36;
+    boss_direction = -1;
+    arena_left = 150;
+    arena_right = room_width - 150;
+    sweep_near = 63;
+    sweep_far = 239;
+    walk_distance = 0;
+    walk_moving = false;
+    walk_sprites = [spr_corpius_walk, spr_corpius_walk_02, spr_corpius_walk_03, spr_corpius_walk_04];
+    boss_max_hp = 120;
+    boss_hp = boss_max_hp;
+    player_hp = 100;
+    player_hurt_steps = 0;
+    sweep_connected = false;
+    impact_steps = 0;
+    impact_x = x;
+    impact_y = y;
+    impact_blocked = false;
+}
+
+function boss_corpius_encounter_finished() {
+    var boss = instance_find(obj_boss_corpius, 0);
+    return boss != noone && (boss.boss_hp <= 0 || boss.player_hp <= 0);
+}
+
+function boss_corpius_step() {
+    if (keyboard_check_pressed(ord("R"))) {
+        room_restart();
+        return;
+    }
+    impact_steps = max(0, impact_steps - 1);
+    player_hurt_steps = max(0, player_hurt_steps - 1);
+    if (boss_hp <= 0 || player_hp <= 0) {
+        return;
+    }
+
+    var player = instance_find(obj_player, 0);
+    if (player != noone && player.y > room_height + 32) {
+        player_hp = 0;
+        return;
+    }
+
+    if (boss_pose == CorpiusPose.Walk) {
+        boss_corpius_approach(player);
+        return;
+    }
+
+    if (boss_pose == CorpiusPose.Sweep) {
+        boss_corpius_check_sweep();
+    }
+    boss_pose_steps--;
+    if (boss_pose_steps > 0) {
+        return;
+    }
+
+    switch (boss_pose) {
+        case CorpiusPose.Idle:
+            boss_pose = CorpiusPose.Walk;
+            walk_distance = 0;
+            break;
+        case CorpiusPose.Windup:
+            boss_pose = CorpiusPose.Sweep;
+            boss_pose_steps = 14;
+            sweep_connected = false;
+            break;
+        case CorpiusPose.Sweep:
+            boss_pose = CorpiusPose.Recover;
+            boss_pose_steps = 55;
+            break;
+        case CorpiusPose.Recover:
+            boss_pose = CorpiusPose.Idle;
+            boss_pose_steps = 36;
+            break;
+    }
+}
+
+function boss_corpius_approach(_player) {
+    walk_moving = false;
+    if (_player == noone) {
+        return;
+    }
+
+    var offset = (_player.bbox_left + _player.bbox_right) * 0.5 - x;
+    var distance = abs(offset);
+    if (distance > 8) {
+        boss_direction = sign(offset);
+    }
+
+    var minimum_distance = sweep_near + 27;
+    var maximum_distance = sweep_far - 25;
+    var move_direction = 0;
+    if (distance > maximum_distance) {
+        move_direction = boss_direction;
+    } else if (distance < minimum_distance) {
+        // Make space to telegraph the attack if the player is underneath.
+        move_direction = -boss_direction;
+    }
+
+    var next_x = clamp(x + move_direction * 1.3, arena_left, arena_right);
+    var in_sweep_range = distance >= minimum_distance && distance <= maximum_distance;
+    var backed_into_wall = move_direction == -boss_direction && next_x == x;
+    if (_player.bbox_bottom >= y - 28
+        && (in_sweep_range || (backed_into_wall && distance >= sweep_near))) {
+        // Facing is only updated while approaching, so the windup commits to this side.
+        boss_pose = CorpiusPose.Windup;
+        boss_pose_steps = 48;
+        return;
+    }
+
+    walk_moving = next_x != x;
+    walk_distance += abs(next_x - x);
+    x = next_x;
+}
+
+function boss_corpius_check_sweep() {
+    if (sweep_connected || player_hurt_steps > 0) {
+        return;
+    }
+
+    var near_x = x + boss_direction * sweep_near;
+    var far_x = x + boss_direction * sweep_far;
+    var victim = collision_rectangle(min(near_x, far_x), y - 21,
+        max(near_x, far_x), y - 1, obj_player, false, true);
+    if (victim != noone) {
+        player_hp = max(0, player_hp - 25);
+        player_hurt_steps = 45;
+        sweep_connected = true;
+    }
+}
+
+function boss_corpius_projectile_hit(_hit_x, _hit_y, _damage) {
+    if (boss_hp <= 0 || player_hp <= 0) {
+        return false;
+    }
+    var forward = (_hit_x - x) * boss_direction;
+    if (!point_in_rectangle(forward, _hit_y - y, 16, -96, 151, -1)) {
+        return false;
+    }
+
+    impact_steps = 10;
+    impact_x = _hit_x;
+    impact_y = _hit_y;
+    impact_blocked = boss_pose != CorpiusPose.Recover;
+    if (!impact_blocked) {
+        boss_hp = max(0, boss_hp - _damage);
+        if (boss_hp == 0) {
+            boss_pose = CorpiusPose.Idle;
+        }
+    }
+    return true;
+}
+
+function boss_corpius_draw() {
+    var pose_sprite = spr_corpius_idle;
+    var has_alpha = false;
+    switch (boss_pose) {
+        case CorpiusPose.Walk:
+            if (walk_moving) {
+                var pose_index = floor(walk_distance / 10) mod array_length(walk_sprites);
+                pose_sprite = walk_sprites[pose_index];
+                has_alpha = pose_index > 0;
+            }
+            break;
+        case CorpiusPose.Windup:
+            pose_sprite = spr_corpius_windup;
+            break;
+        case CorpiusPose.Sweep:
+            pose_sprite = spr_corpius_sweep;
+            break;
+    }
+
+    if (!has_alpha) {
+        shader_set(shd_corpius_preview);
+    }
+    // The source poses all face left.
+    var pose_scale = 0.43 * 640 / sprite_get_width(pose_sprite);
+    var tint = boss_pose == CorpiusPose.Recover ? make_colour_rgb(255, 212, 140) : c_white;
+    if (impact_steps > 6 && !impact_blocked) {
+        tint = make_colour_rgb(255, 100, 75);
+    }
+    draw_sprite_ext(pose_sprite, 0, x, y, -boss_direction * pose_scale, pose_scale, 0, tint, boss_hp > 0 ? 1 : 0.45);
+    if (!has_alpha) {
+        shader_reset();
+    }
+
+    var previous_colour = draw_get_colour();
+    if (impact_steps > 0) {
+        var radius = 3 + (10 - impact_steps) * 1.5;
+        draw_set_colour(impact_blocked ? c_aqua : c_yellow);
+        if (impact_blocked) {
+            draw_circle(impact_x, impact_y, radius, true);
+        } else {
+            draw_line(impact_x - radius, impact_y, impact_x + radius, impact_y);
+            draw_line(impact_x, impact_y - radius, impact_x, impact_y + radius);
+        }
+    }
+    if (player_hurt_steps > 36) {
+        var player = instance_find(obj_player, 0);
+        if (player != noone) {
+            draw_set_colour(c_red);
+            draw_circle((player.bbox_left + player.bbox_right) * 0.5,
+                (player.bbox_top + player.bbox_bottom) * 0.5, 20, true);
+        }
+    }
+    draw_set_colour(previous_colour);
+}
+
+function boss_corpius_draw_hud() {
+    var previous_colour = draw_get_colour();
+    var previous_alpha = draw_get_alpha();
+    var hud_right = display_get_gui_width() - 158;
+    draw_set_colour(player_hurt_steps > 0 ? c_red : c_white);
+    draw_text(hud_right, 44, "Vida: " + string(player_hp) + "/100");
+    draw_set_colour(c_white);
+    draw_text(hud_right, 20, "Corpius: " + string(boss_hp) + "/" + string(boss_max_hp));
+    var centre_x = display_get_gui_width() * 0.5;
+    if (boss_hp <= 0 || player_hp <= 0) {
+        var centre_y = display_get_gui_height() * 0.48;
+        var title = player_hp <= 0 ? "Derrota" : "Corpius derrotado";
+        var hint = "R  Reintentar     Esc  Menú";
+        draw_set_alpha(0.9);
+        draw_set_colour(make_colour_rgb(12, 17, 33));
+        draw_rectangle(centre_x - 220, centre_y - 55, centre_x + 220, centre_y + 55, false);
+        draw_set_alpha(1);
+        draw_set_colour(player_hp <= 0 ? c_red : c_yellow);
+        draw_text_transformed(centre_x - string_width(title), centre_y - 33, title, 2, 2, 0);
+        draw_set_colour(c_white);
+        draw_text(centre_x - string_width(hint) * 0.5, centre_y + 15, hint);
+    } else if (boss_pose == CorpiusPose.Recover) {
+        var hint = "Corpius vulnerable";
+        draw_text(centre_x - string_width(hint) * 0.5, 72, hint);
+    }
+    draw_set_alpha(previous_alpha);
+    draw_set_colour(previous_colour);
+}

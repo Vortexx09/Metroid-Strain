@@ -1,0 +1,13 @@
+{
+  "$GMScript":"v1",
+  "%Name":"boss_corpius_script",
+  "isCompatibility":false,
+  "isDnD":false,
+  "name":"boss_corpius_script",
+  "parent":{
+    "name":"boss_corpius_script",
+    "path":"folders/Scripts/boss_corpius_script.yy",
+  },
+  "resourceType":"GMScript",
+  "resourceVersion":"2.0",
+}
