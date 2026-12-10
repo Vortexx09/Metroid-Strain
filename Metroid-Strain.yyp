@@ -10,6 +10,12 @@
   },
   "defaultScriptType":0,
   "Folders":[
+    {"$GMFolder":"","%Name":"Menu","folderPath":"folders/Menu.yy","name":"Menu","resourceType":"GMFolder","resourceVersion":"2.0",},
+    {"$GMFolder":"","%Name":"Objects","folderPath":"folders/Menu/Objects.yy","name":"Objects","resourceType":"GMFolder","resourceVersion":"2.0",},
+    {"$GMFolder":"","%Name":"Rooms","folderPath":"folders/Menu/Rooms.yy","name":"Rooms","resourceType":"GMFolder","resourceVersion":"2.0",},
+    {"$GMFolder":"","%Name":"Scripts","folderPath":"folders/Menu/Scripts.yy","name":"Scripts","resourceType":"GMFolder","resourceVersion":"2.0",},
+    {"$GMFolder":"","%Name":"Images","folderPath":"folders/Menu/Images.yy","name":"Images","resourceType":"GMFolder","resourceVersion":"2.0",},
+    {"$GMFolder":"","%Name":"Fonts","folderPath":"folders/Menu/Fonts.yy","name":"Fonts","resourceType":"GMFolder","resourceVersion":"2.0",},
     {"$GMFolder":"","%Name":"Weapons","folderPath":"folders/Sounds/Weapons.yy","name":"Weapons","resourceType":"GMFolder","resourceVersion":"2.0",},
     {"$GMFolder":"","%Name":"Sounds","folderPath":"folders/Sounds.yy","name":"Sounds","resourceType":"GMFolder","resourceVersion":"2.0",},
     {"$GMFolder":"","%Name":"Player","folderPath":"folders/Sounds/Player.yy","name":"Player","resourceType":"GMFolder","resourceVersion":"2.0",},
@@ -36,6 +42,10 @@
   },
   "name":"Metroid-Strain",
   "resources":[
+    {"id":{"name":"obj_main_menu","path":"objects/obj_main_menu/obj_main_menu.yy",},},
+    {"id":{"name":"rm_main_menu","path":"rooms/rm_main_menu/rm_main_menu.yy",},},
+    {"id":{"name":"main_menu","path":"scripts/main_menu/main_menu.yy",},},
+    {"id":{"name":"main_menu_presentation","path":"scripts/main_menu_presentation/main_menu_presentation.yy",},},
     {"id":{"name":"snd_beam_fire","path":"sounds/snd_beam_fire/snd_beam_fire.yy",},},
     {"id":{"name":"snd_missile_fire","path":"sounds/snd_missile_fire/snd_missile_fire.yy"}},
     {"id":{"name":"snd_missile_charged_fire","path":"sounds/snd_missile_charged_fire/snd_missile_charged_fire.yy"}},
@@ -120,6 +130,7 @@
   "resourceType":"GMProject",
   "resourceVersion":"2.0",
   "RoomOrderNodes":[
+    {"roomId":{"name":"rm_main_menu","path":"rooms/rm_main_menu/rm_main_menu.yy",},},
     {"roomId":{"name":"rm_overworld","path":"rooms/rm_overworld/rm_overworld.yy",},},
     {"roomId":{"name":"rm_basic_movement_test","path":"rooms/rm_basic_movement_test/rm_basic_movement_test.yy",},},
     {"roomId":{"name":"rm_movement_test","path":"rooms/rm_movement_test/rm_movement_test.yy",},},
