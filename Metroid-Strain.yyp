@@ -42,6 +42,13 @@
   },
   "name":"Metroid-Strain",
   "resources":[
+    {"id":{"name":"spr_menu_nebula","path":"sprites/spr_menu_nebula/spr_menu_nebula.yy",},},
+    {"id":{"name":"spr_menu_settings_background","path":"sprites/spr_menu_settings_background/spr_menu_settings_background.yy",},},
+    {"id":{"name":"spr_menu_logo","path":"sprites/spr_menu_logo/spr_menu_logo.yy",},},
+    {"id":{"name":"spr_menu_button","path":"sprites/spr_menu_button/spr_menu_button.yy"}},
+    {"id":{"name":"spr_menu_button_selected","path":"sprites/spr_menu_button_selected/spr_menu_button_selected.yy"}},
+    {"id":{"name":"spr_menu_volume_empty","path":"sprites/spr_menu_volume_empty/spr_menu_volume_empty.yy"}},
+    {"id":{"name":"spr_menu_volume_full","path":"sprites/spr_menu_volume_full/spr_menu_volume_full.yy"}},
     {"id":{"name":"obj_main_menu","path":"objects/obj_main_menu/obj_main_menu.yy",},},
     {"id":{"name":"rm_main_menu","path":"rooms/rm_main_menu/rm_main_menu.yy",},},
     {"id":{"name":"main_menu","path":"scripts/main_menu/main_menu.yy",},},

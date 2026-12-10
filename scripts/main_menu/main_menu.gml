@@ -1,12 +1,14 @@
 enum MainMenuPage {
     Home,
-    Sound,
-    Controls
+    Settings
 }
 function main_menu_init() {
+    main_menu_presentation_init();
     menu_page = MainMenuPage.Home;
     menu_selection = 0;
-    menu_labels = ["Jugar", "Sonido", "Controles", "Salir"];
+    menu_labels = ["Jugar", "Configuración", "Salir"];
+    menu_back_box = { x: 130, y: 465, width: 168, height: 40 };
+    menu_volume_box = { x: 284, y: 145, width: 414, height: 40 };
     previous_mouse_x = mouse_x;
     previous_mouse_y = mouse_y;
 
@@ -40,25 +42,25 @@ function main_menu_step() {
         if (keyboard_check_pressed(vk_enter) || (clicked && hover >= 0)) {
             switch (menu_selection) {
                 case 0: room_goto(rm_overworld); break;
-                case 1: menu_page = MainMenuPage.Sound; break;
-                case 2: menu_page = MainMenuPage.Controls; break;
-                case 3: game_end(); break;
+                case 1: menu_page = MainMenuPage.Settings; break;
+                case 2: game_end(); break;
             }
         }
         return;
     }
 
     if (keyboard_check_pressed(vk_escape)
-        || (clicked && point_in_rectangle(mouse_x, mouse_y, 84, 460, 238, 501))) {
+        || (clicked && main_menu_mouse_over(menu_back_box))) {
         menu_page = MainMenuPage.Home;
         return;
     }
 
-    if (menu_page == MainMenuPage.Sound) {
+    if (menu_page == MainMenuPage.Settings) {
         var adjust = keyboard_check_pressed(vk_right) - keyboard_check_pressed(vk_left);
         var volume = clamp(master_volume + adjust * 0.1, 0, 1);
-        if (clicked && point_in_rectangle(mouse_x, mouse_y, 84, 231, 560, 271)) {
-            volume = round(10 * (mouse_x - 84) / 476) / 10;
+        if (clicked && main_menu_mouse_over(menu_volume_box)) {
+            var bar_fraction = (mouse_x - menu_volume_box.x) / menu_volume_box.width;
+            volume = clamp(round(10 * (bar_fraction - 0.057) / 0.886) / 10, 0, 1);
         }
         if (volume != master_volume) {
             master_volume = volume;
@@ -68,4 +70,9 @@ function main_menu_step() {
             ini_close();
         }
     }
+}
+
+function main_menu_mouse_over(_box) {
+    return point_in_rectangle(mouse_x, mouse_y,
+        _box.x, _box.y, _box.x + _box.width, _box.y + _box.height);
 }
