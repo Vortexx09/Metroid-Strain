@@ -12,8 +12,9 @@ function boss_corpius_init() {
     boss_direction = -1;
     arena_left = 150;
     arena_right = room_width - 150;
-    sweep_near = 63;
-    sweep_far = 239;
+    sweep_near = 94;
+    sweep_blade_start = 168;
+    sweep_far = 235;
     walk_distance = 0;
     walk_moving = false;
     walk_sprites = [spr_corpius_walk, spr_corpius_walk_02, spr_corpius_walk_03, spr_corpius_walk_04];
@@ -72,10 +73,11 @@ function boss_corpius_step() {
             boss_pose = CorpiusPose.Sweep;
             boss_pose_steps = 14;
             sweep_connected = false;
+            audio_play_sound(snd_corpius_sweep, 2, false);
             break;
         case CorpiusPose.Sweep:
             boss_pose = CorpiusPose.Recover;
-            boss_pose_steps = 55;
+            boss_pose_steps = 62;
             break;
         case CorpiusPose.Recover:
             boss_pose = CorpiusPose.Idle;
@@ -96,7 +98,7 @@ function boss_corpius_approach(_player) {
         boss_direction = sign(offset);
     }
 
-    var minimum_distance = sweep_near + 27;
+    var minimum_distance = sweep_near + 20;
     var maximum_distance = sweep_far - 25;
     var move_direction = 0;
     if (distance > maximum_distance) {
@@ -113,7 +115,8 @@ function boss_corpius_approach(_player) {
         && (in_sweep_range || (backed_into_wall && distance >= sweep_near))) {
         // Facing is only updated while approaching, so the windup commits to this side.
         boss_pose = CorpiusPose.Windup;
-        boss_pose_steps = 48;
+        boss_pose_steps = 54;
+        audio_play_sound(snd_corpius_windup, 2, false);
         return;
     }
 
@@ -127,15 +130,20 @@ function boss_corpius_check_sweep() {
         return;
     }
 
-    var near_x = x + boss_direction * sweep_near;
-    var far_x = x + boss_direction * sweep_far;
-    var victim = collision_rectangle(min(near_x, far_x), y - 21,
-        max(near_x, far_x), y - 1, obj_player, false, true);
-    if (victim != noone) {
+    // The wide blade reaches slightly higher than the shaft near the ground.
+    if (boss_corpius_sweep_touches_player(sweep_blade_start, sweep_far, 25)
+        || boss_corpius_sweep_touches_player(sweep_near, sweep_blade_start, 16)) {
         player_hp = max(0, player_hp - 25);
         player_hurt_steps = 45;
         sweep_connected = true;
     }
+}
+
+function boss_corpius_sweep_touches_player(_near, _far, _height) {
+    var near_x = x + boss_direction * _near;
+    var far_x = x + boss_direction * _far;
+    return collision_rectangle(min(near_x, far_x), y - _height,
+        max(near_x, far_x), y - 1, obj_player, false, true) != noone;
 }
 
 function boss_corpius_projectile_hit(_hit_x, _hit_y, _damage) {

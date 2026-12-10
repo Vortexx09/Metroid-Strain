@@ -73,6 +73,8 @@
     {"id":{"name":"weapon_projectile","path":"scripts/weapon_projectile/weapon_projectile.yy",},},
     {"id":{"name":"shd_corpius_preview","path":"shaders/shd_corpius_preview/shd_corpius_preview.yy",},},
     {"id":{"name":"snd_beam_fire","path":"sounds/snd_beam_fire/snd_beam_fire.yy",},},
+    {"id":{"name":"snd_corpius_windup","path":"sounds/snd_corpius_windup/snd_corpius_windup.yy",},},
+    {"id":{"name":"snd_corpius_sweep","path":"sounds/snd_corpius_sweep/snd_corpius_sweep.yy",},},
     {"id":{"name":"snd_missile_charge","path":"sounds/snd_missile_charge/snd_missile_charge.yy",},},
     {"id":{"name":"snd_missile_charged_fire","path":"sounds/snd_missile_charged_fire/snd_missile_charged_fire.yy",},},
     {"id":{"name":"snd_missile_fire","path":"sounds/snd_missile_fire/snd_missile_fire.yy",},},
