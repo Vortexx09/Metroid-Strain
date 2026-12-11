@@ -76,7 +76,8 @@ function player_shooting_aim(_running, _idle_jumping = false) {
 
 function player_shooting_prepare(_pressed) {
     var fire_key = ord("Z");
-    var released = keyboard_check_released(fire_key);
+    var released = room_transition_fire_released || keyboard_check_released(fire_key);
+    room_transition_fire_released = false;
     var held = keyboard_check(fire_key);
     var can_charge_beam = !missile_selected && player_powerups_has(PlayerPowerup.ChargeBeam);
     var releasing_charge = can_charge_beam && released && beam_charge_steps > beam_charge_delay;
@@ -156,18 +157,14 @@ function player_shooting_fire(_terrain, _aim, _charged) {
     beam_sound_fired(missile_selected, _charged);
     var blocked_at_muzzle = collision_line(beam_x, beam_y, muzzle_x, muzzle_y, _terrain, true, true) != noone;
     if (blocked_at_muzzle) {
-        if (missile_selected) {
-            beam_sound_impact(missile_selected);
-            return;
-        }
         // Coloca el efecto en el primer tramo que toca la superficie.
-        var segments = ceil(point_distance(beam_x, beam_y, muzzle_x, muzzle_y));
+        var segments = max(1, ceil(point_distance(beam_x, beam_y, muzzle_x, muzzle_y)));
         var previous_x = beam_x;
         var previous_y = beam_y;
         for (var i = 1; i <= segments; i++) {
             var next_x = lerp(beam_x, muzzle_x, i / segments);
             var next_y = lerp(beam_y, muzzle_y, i / segments);
-            if (collision_line(previous_x, previous_y, next_x, next_y, _terrain, true, true) != noone) {
+            if (beam_projectile_hits_terrain(previous_x, previous_y, next_x, next_y, _terrain)) {
                 muzzle_x = next_x;
                 muzzle_y = next_y;
                 break;
@@ -175,12 +172,16 @@ function player_shooting_fire(_terrain, _aim, _charged) {
             previous_x = next_x;
             previous_y = next_y;
         }
+        if (missile_selected) {
+            beam_sound_impact(true);
+            return;
+        }
     }
     var base_damage = missile_selected ? 24 : 10;
     if (_charged) {
         base_damage *= missile_selected ? 2 : 3;
     }
-    instance_create_layer(muzzle_x, muzzle_y, layer, obj_test_beam, {
+    instance_create_layer(muzzle_x, muzzle_y, layer, obj_beam, {
         direction: shot_angle,
         is_missile: missile_selected,
         is_charged: _charged,

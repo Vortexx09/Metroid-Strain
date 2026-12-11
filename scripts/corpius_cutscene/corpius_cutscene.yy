@@ -1,0 +1,13 @@
+{
+  "$GMScript":"v1",
+  "%Name":"corpius_cutscene",
+  "isCompatibility":false,
+  "isDnD":false,
+  "name":"corpius_cutscene",
+  "parent":{
+    "name":"Boss",
+    "path":"folders/Scripts/Boss.yy",
+  },
+  "resourceType":"GMScript",
+  "resourceVersion":"2.0",
+}

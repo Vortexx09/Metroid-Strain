@@ -1,0 +1,16 @@
+depth = -10000;
+transition_phase = "capture_exit";
+transition_time = 0;
+darken_duration = 0.55;
+slide_duration = 0.90;
+reveal_duration = 0.55;
+exit_surface = -1;
+entry_surface = -1;
+exit_pose = undefined;
+entry_pose = undefined;
+fallback_x = traveller.x;
+fallback_y = traveller.y;
+previous_image_speed = traveller.image_speed;
+previous_persistence = traveller.persistent;
+traveller.image_speed = 0;
+traveller.persistent = true;

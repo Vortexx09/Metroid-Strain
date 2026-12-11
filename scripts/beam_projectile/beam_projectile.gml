@@ -24,7 +24,7 @@ function beam_projectile_init() {
     }
 }
 
-function beam_projectile_impact(_x, _y) {
+function beam_projectile_impact(_x, _y, _blocked = false) {
     beam_sound_impact(is_missile);
     if (!power_beam) {
         instance_destroy();
@@ -33,10 +33,23 @@ function beam_projectile_impact(_x, _y) {
     x = _x;
     y = _y;
     impacting = true;
-    sprite_index = spr_beam_power_impact;
+    sprite_index = _blocked ? spr_beam_nullimpact : spr_beam_power_impact;
     image_angle = 0;
     image_speed = 0;
     image_index = 0;
+}
+
+function beam_projectile_hits_terrain(_x, _y, _next_x, _next_y, _terrain) {
+    var hit = collision_line(_x, _y, _next_x, _next_y, _terrain, true, true);
+    if (hit == noone) {
+        return false;
+    }
+
+    var block = collision_line(_x, _y, _next_x, _next_y, obj_breakable_block, false, true);
+    if (block == hit) {
+        block.break_block();
+    }
+    return true;
 }
 
 function beam_projectile_step() {
@@ -68,25 +81,18 @@ function beam_projectile_step() {
             return;
         }
 
-        if (collision_line(x, y, next_x, next_y, terrain, true, true) != noone) {
-            beam_projectile_impact(next_x, next_y);
-            return;
-        }
-
-        var target = collision_line(x, y, next_x, next_y, obj_test_target, false, true);
-        if (target != noone) {
-            target.apply_damage(shot_damage);
+        if (beam_projectile_hits_terrain(x, y, next_x, next_y, terrain)) {
             beam_projectile_impact(next_x, next_y);
             return;
         }
 
         if (boss != noone) {
-            var hit_boss = false;
+            var hit_boss = CorpiusProjectileHit.Miss;
             with (boss) {
                 hit_boss = boss_corpius_projectile_hit(next_x, next_y, other.shot_damage);
             }
-            if (hit_boss) {
-                beam_projectile_impact(next_x, next_y);
+            if (hit_boss != CorpiusProjectileHit.Miss) {
+                beam_projectile_impact(next_x, next_y, hit_boss == CorpiusProjectileHit.Blocked);
                 return;
             }
         }

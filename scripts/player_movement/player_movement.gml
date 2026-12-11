@@ -6,6 +6,62 @@ enum PlayerJumpKind {
     Grab
 }
 
+function terrain_collision_get() {
+    var _layer = layer_get_id("Tiles_Collision");
+    if (_layer == -1) {
+        return [obj_breakable_block];
+    }
+    var _map = layer_tilemap_get_id(_layer);
+    return _map == -1 ? [obj_breakable_block] : [_map, obj_breakable_block];
+}
+
+function player_movement_door_entry(_door, _terrain) {
+    var body_center_x = (bbox_left + bbox_right) * 0.5 - x;
+    var body_center_y = (bbox_top + bbox_bottom) * 0.5 - y;
+    var door_sprite = _door.sprite_index;
+    var door_center_x = _door.x + sprite_get_width(door_sprite) * 0.5 - sprite_get_xoffset(door_sprite);
+    var door_center_y = _door.y + sprite_get_height(door_sprite) * 0.5 - sprite_get_yoffset(door_sprite);
+    var entry_x = round(door_center_x + _door.arrival_side * 16 - body_center_x);
+    var entry_y = round(door_center_y - body_center_y);
+    if (array_length(_terrain) == 0) {
+        return { x: entry_x, y: entry_y, grounded: false };
+    }
+
+    // Una puerta colocada cerca del piso puede dejar la posición estimada unos píxeles dentro de él.
+    if (place_meeting(entry_x, entry_y, _terrain)) {
+        for (var lift = 1; lift <= 16; lift++) {
+            if (!place_meeting(entry_x, entry_y - lift, _terrain)) {
+                return { x: entry_x, y: entry_y - lift, grounded: true };
+            }
+        }
+        while (entry_y < room_height && place_meeting(entry_x, entry_y, _terrain)) {
+            entry_y++;
+        }
+        if (entry_y >= room_height) {
+            return undefined;
+        }
+    }
+
+    for (var floor_y = entry_y; floor_y < room_height; floor_y++) {
+        if (place_meeting(entry_x, floor_y + 1, _terrain)) {
+            return { x: entry_x, y: floor_y, grounded: true };
+        }
+    }
+    return { x: entry_x, y: entry_y, grounded: false };
+}
+
+function terrain_collision_is_floor_slope(_terrain, _x, _y) {
+    if (array_length(_terrain) < 2) {
+        return false;
+    }
+    var _data = tilemap_get_at_pixel(_terrain[0], _x, _y);
+    if (_data == -1) {
+        return false;
+    }
+    var _tile = tile_get_index(_data);
+    return _tile >= 9 && _tile <= 14;
+}
+
 function player_movement_init() {
     move_speed = 2.5;
     ground_startup_time = 0.06;
@@ -62,6 +118,36 @@ function player_movement_init() {
     ledge_grab_reach = 2;
     ledge_hang_offset = 8;
     ledge_drop_clear_y = undefined;
+    hurt_knockback_steps = 0;
+    hurt_knockback_airborne = false;
+    hurt_flash_steps = 0;
+}
+
+function player_movement_take_hit() {
+    hurt_knockback_steps = 12;
+    hurt_knockback_airborne = true;
+    hurt_flash_steps = 24;
+    horizontal_speed = facing_right ? -3.5 : 3.5;
+    vertical_speed = -3;
+    horizontal_remainder = 0;
+    vertical_remainder = 0;
+    jump_start_y = y;
+    fall_start_y = y;
+    apex_hold_steps = 0;
+    foot_anchor_side = 0;
+    ground_contact = false;
+    ground_run_started = false;
+    crouching = false;
+    spin_jump = false;
+    hanging = false;
+    climbing = false;
+    wall_aiming = false;
+    wall_last_aim = undefined;
+    wall_jump_ready = false;
+    wall_jump_steps = 0;
+    ledge_drop_clear_y = undefined;
+    room_transition_finish_ascent = false;
+    player_movement_wall_jump_combo(0, 0, false);
 }
 
 function player_movement_try_start_climb(_direction, _terrain) {
@@ -72,7 +158,7 @@ function player_movement_try_start_climb(_direction, _terrain) {
     // Usa la posición que realmente toca el piso al sondear un píxel hacia abajo.
     for (var _candidate_y = _estimated_y - 2; _candidate_y <= _estimated_y + 1; _candidate_y++) {
         if (!place_meeting(climb_x, _candidate_y, _terrain)
-            && place_meeting(climb_x, _candidate_y + 1, obj_test_solid)) {
+            && place_meeting(climb_x, _candidate_y + 1, _terrain)) {
             _stand_y = _candidate_y;
             break;
         }
@@ -99,7 +185,7 @@ function player_movement_try_start_climb(_direction, _terrain) {
 
 function player_movement_finish_climb() {
     climbing = false;
-    var _terrain = [obj_test_solid, obj_test_ramp];
+    var _terrain = terrain_collision_get();
     if (place_meeting(climb_x, climb_y, _terrain) || !place_meeting(climb_x, climb_y + 1, _terrain)) {
         return false;
     }
@@ -146,7 +232,7 @@ function player_movement_try_grab_ledge(_direction, _terrain) {
         var _probe_x = _side_x + _direction * _reach;
         var _solid_above = position_meeting(_probe_x, _top_y - 1, _terrain);
         for (var _probe_y = _top_y; _probe_y <= _bottom_y; _probe_y++) {
-            if (!_solid_above && position_meeting(_probe_x, _probe_y, obj_test_solid)) {
+            if (!_solid_above && position_meeting(_probe_x, _probe_y, _terrain)) {
                 _ledge_x = _probe_x;
                 _ledge_y = _probe_y;
                 break;
@@ -169,7 +255,7 @@ function player_movement_try_grab_ledge(_direction, _terrain) {
         _hang_x += _direction;
     }
     if (abs(_hang_x - x) > ledge_grab_reach || place_meeting(_hang_x, _hang_y, _terrain)
-        || !place_meeting(_hang_x + _direction, _hang_y, obj_test_solid)) {
+        || !place_meeting(_hang_x + _direction, _hang_y, _terrain)) {
         return false;
     }
 
@@ -228,17 +314,22 @@ function player_movement_start_wall_jump(_wall_side) {
     spin_jump = true;
 }
 
-function player_movement_step(_fire_pressed) {
+function player_movement_step(_fire_pressed, _knockback = false, _scripted_direction = undefined) {
     var jump_kind = PlayerJumpKind.None;
-    var move_left = keyboard_check(vk_left);
-    var move_right = keyboard_check(vk_right);
-    var up_pressed = keyboard_check_pressed(ord("W"));
-    var space_pressed = keyboard_check_pressed(vk_space);
+    var read_input = !_knockback && is_undefined(_scripted_direction);
+    var move_left = read_input && keyboard_check(vk_left);
+    var move_right = read_input && keyboard_check(vk_right);
+    var up_pressed = read_input && keyboard_check_pressed(ord("W"));
+    var space_pressed = read_input && keyboard_check_pressed(vk_space);
     var jump_pressed = space_pressed || up_pressed;
-    var jump_held = keyboard_check(vk_space) || keyboard_check(ord("W"));
-    var input_direction = move_right - move_left;
+    var jump_held = _knockback || (read_input && (keyboard_check(vk_space) || keyboard_check(ord("W"))));
+    if (jump_held || vertical_speed >= 0) {
+        room_transition_finish_ascent = false;
+    }
+    jump_held = jump_held || room_transition_finish_ascent;
+    var input_direction = is_undefined(_scripted_direction) ? move_right - move_left : _scripted_direction;
     var horizontal_step = input_direction;
-    var terrain = [obj_test_solid, obj_test_ramp];
+    var terrain = terrain_collision_get();
 
     if (hanging) {
         player_movement_wall_jump_combo(0, 0, false);
@@ -275,7 +366,7 @@ function player_movement_step(_fire_pressed) {
         && (place_meeting(x, y + 1, terrain) || (ground_contact && player_movement_has_foot_anchor(terrain)));
     if (!following_ground) {
         crouching = false;
-    } else if (keyboard_check_pressed(ord("C"))) {
+    } else if (read_input && keyboard_check_pressed(ord("C"))) {
         crouching = !crouching;
         if (crouching) {
             horizontal_speed = 0;
@@ -319,9 +410,9 @@ function player_movement_step(_fire_pressed) {
         player_movement_wall_jump_combo(0, 0, false);
     } else if (wall_jump_steps == 0) {
         var wall_side = wall_jump_contact_side;
-        if (wall_side == 0 || (!place_meeting(x + wall_side, y, obj_test_solid) && wall_jump_away_buffer <= 1)) {
+        if (wall_side == 0 || (!place_meeting(x + wall_side, y, terrain) && wall_jump_away_buffer <= 1)) {
             var facing_side = facing_right ? 1 : -1;
-            wall_side = place_meeting(x + facing_side, y, obj_test_solid) ? facing_side : 0;
+            wall_side = place_meeting(x + facing_side, y, terrain) ? facing_side : 0;
         }
 
         if (player_movement_wall_jump_combo(wall_side, input_direction, jump_pressed)) {
@@ -344,7 +435,9 @@ function player_movement_step(_fire_pressed) {
         move_hold_time = min(move_hold_time + delta_time / 1000000, move_turn_delay + ground_startup_time);
     }
 
-    if (wall_jump_steps > 0) {
+    if (_knockback) {
+        horizontal_speed = sign(horizontal_speed) * max(0, abs(horizontal_speed) - 0.3);
+    } else if (wall_jump_steps > 0) {
         look_direction = wall_jump_direction;
         horizontal_speed = wall_jump_direction * run_jump_move_speed;
         wall_jump_steps--;
@@ -400,27 +493,25 @@ function player_movement_step(_fire_pressed) {
     horizontal_pixels = abs(horizontal_pixels);
     repeat (horizontal_pixels) {
         var next_x = x + horizontal_step;
-        var side_solid = instance_place(next_x, y, obj_test_solid);
-        if (side_solid != noone) {
-            // La pared bloquea el paso, pero la voltereta conserva su impulso en el aire.
-            if (following_ground || !spin_jump) {
-                horizontal_speed = 0;
-            }
-            horizontal_remainder = 0;
-            wall_jump_steps = 0;
-            break;
-        }
-        if (place_meeting(next_x, y, obj_test_ramp)) {
-            if (!following_ground || place_meeting(next_x, y - 1, terrain)) {
+        var front_x = horizontal_step > 0 ? bbox_right - 0.5 : bbox_left + 0.5;
+        var next_front_x = front_x + horizontal_step;
+        if (place_meeting(next_x, y, terrain)) {
+            var can_step_up = following_ground
+                && terrain_collision_is_floor_slope(terrain, next_front_x, bbox_bottom - 0.5)
+                && !place_meeting(next_x, y - 1, terrain);
+            if (!can_step_up) {
+                // En el aire, la pared bloquea el avance sin consumir el impulso de la voltereta.
                 if (following_ground || !spin_jump) {
                     horizontal_speed = 0;
                 }
                 horizontal_remainder = 0;
+                wall_jump_steps = 0;
                 break;
             }
             y--;
         } else if (following_ground && !place_meeting(next_x, y + 1, terrain)
-            && (place_meeting(x, y + 1, obj_test_ramp) || place_meeting(next_x, y + 2, obj_test_ramp))
+            && (terrain_collision_is_floor_slope(terrain, front_x, bbox_bottom + 0.5)
+                || terrain_collision_is_floor_slope(terrain, next_front_x, bbox_bottom + 1.5))
             && place_meeting(next_x, y + 2, terrain)) {
             y++;
         }
@@ -488,7 +579,7 @@ function player_movement_step(_fire_pressed) {
     if (following_ground || (!is_undefined(ledge_drop_clear_y) && y > ledge_drop_clear_y)) {
         ledge_drop_clear_y = undefined;
     }
-    var can_grab_ledge = is_undefined(ledge_drop_clear_y) && input_direction != 0 && !following_ground
+    var can_grab_ledge = read_input && is_undefined(ledge_drop_clear_y) && input_direction != 0 && !following_ground
         && vertical_speed >= 0 && apex_hold_steps == 0;
     if (can_grab_ledge && player_movement_try_grab_ledge(input_direction, terrain)) {
         return undefined;
