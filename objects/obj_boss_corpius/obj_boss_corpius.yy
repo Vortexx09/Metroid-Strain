@@ -32,7 +32,10 @@
   "resourceType":"GMObject",
   "resourceVersion":"2.0",
   "solid":false,
-  "spriteId":null,
+  "spriteId":{
+    "name":"spr_corpius_idle",
+    "path":"sprites/spr_corpius_idle/spr_corpius_idle.yy",
+  },
   "spriteMaskId":null,
   "visible":true,
 }

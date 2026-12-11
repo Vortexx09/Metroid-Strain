@@ -5,8 +5,8 @@
   "isDnD":false,
   "name":"boss_corpius_script",
   "parent":{
-    "name":"boss_corpius_script",
-    "path":"folders/Scripts/boss_corpius_script.yy",
+    "name":"Boss",
+    "path":"folders/Scripts/Boss.yy",
   },
   "resourceType":"GMScript",
   "resourceVersion":"2.0",

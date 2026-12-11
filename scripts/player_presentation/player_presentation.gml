@@ -1,3 +1,52 @@
+function player_presentation_update_camera(_snap = false) {
+    if (!view_enabled || !view_visible[0]) {
+        return;
+    }
+
+    var camera = view_camera[0];
+    if (camera == -1) {
+        return;
+    }
+
+    var width = camera_get_view_width(camera);
+    var height = camera_get_view_height(camera);
+    var center_x = (bbox_left + bbox_right) * 0.5;
+    var center_y = (bbox_top + bbox_bottom) * 0.5;
+    var max_x = max(0, room_width - width);
+    var max_y = max(0, room_height - height);
+    var tiles_below = 5;
+    var tile_height = 16;
+    var lower_view_limit = clamp(bbox_bottom + tiles_below * tile_height - height, 0, max_y);
+    var target_x = clamp(center_x - width * 0.5, 0, max_x);
+    var target_y = clamp(center_y - height * 0.5, 0, lower_view_limit);
+
+    if (_snap || is_undefined(camera_follow_x)) {
+        camera_follow_x = target_x;
+        camera_follow_y = target_y;
+    } else {
+        var follow_amount = 1 - exp(-22 * delta_time / 1000000);
+        camera_follow_x = lerp(camera_follow_x, target_x, follow_amount);
+        camera_follow_y = lerp(camera_follow_y, target_y, follow_amount);
+    }
+    camera_follow_y = min(camera_follow_y, lower_view_limit);
+
+    // Cuantiza solo el dibujo, en píxeles del viewport, y conserva la posición fraccional del seguimiento.
+    var scale_x = max(1, view_wport[0] / width);
+    var scale_y = max(1, view_hport[0] / height);
+    var view_x = clamp(round(camera_follow_x * scale_x) / scale_x, 0, max_x);
+    var aligned_lower_limit = floor(lower_view_limit * scale_y) / scale_y;
+    var view_y = clamp(round(camera_follow_y * scale_y) / scale_y, 0, aligned_lower_limit);
+    if (room == rm_area_00_00) {
+        // Compensa parte del recorrido de la cámara para dar profundidad a las montañas.
+        var previous_view_x = camera_get_view_x(camera);
+        var previous_view_y = camera_get_view_y(camera);
+        var mountains = layer_get_id("Background_Mountains");
+        layer_x(mountains, layer_get_x(mountains) + round(view_x * 0.85) - round(previous_view_x * 0.85));
+        layer_y(mountains, layer_get_y(mountains) + round(view_y * 0.85) - round(previous_view_y * 0.85));
+    }
+    camera_set_view_pos(camera, view_x, view_y);
+}
+
 function player_presentation_wall_aim_offset(_facing_right) {
     // Los lienzos de apuntado colocan la mano en posiciones distintas a los de agarre.
     return _facing_right ? [-8, 0] : [10, -7];
@@ -29,7 +78,14 @@ function player_presentation_sprite_position() {
 
 function player_presentation_draw() {
     var position = player_presentation_sprite_position();
+    var flash_white = hurt_flash_steps > 0 && (hurt_flash_steps - 1) mod 8 >= 4;
+    if (flash_white) {
+        shader_set(shd_damage_flash);
+    }
     draw_sprite(sprite_index, image_index, position.x, position.y);
+    if (flash_white) {
+        shader_reset();
+    }
     beam_animator_draw_charge();
     beam_animator_draw_effects(beam_fire_effects);
 }

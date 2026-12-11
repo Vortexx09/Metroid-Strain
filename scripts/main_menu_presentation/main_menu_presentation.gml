@@ -42,6 +42,7 @@ function main_menu_draw() {
     var previous_colour = draw_get_colour();
     var previous_alpha = draw_get_alpha();
     var previous_font = draw_get_font();
+    var previous_world = matrix_get(matrix_world);
     var accent = make_colour_rgb(153, 208, 255);
     var muted = make_colour_rgb(194, 201, 235);
 
@@ -49,9 +50,10 @@ function main_menu_draw() {
         draw_set_font(menu_font);
     }
 
-    if (menu_page == MainMenuPage.Home) {
-        main_menu_draw_background(spr_menu_nebula);
+    main_menu_draw_background(menu_page == MainMenuPage.Home ? spr_menu_nebula : spr_menu_settings_background);
+    matrix_set(matrix_world, matrix_multiply(matrix_build(0, menu_content_y, 0, 0, 0, 0, 1, 1, 1), previous_world));
 
+    if (menu_page == MainMenuPage.Home) {
         var logo_left = sprite_get_bbox_left(spr_menu_logo);
         var logo_top = sprite_get_bbox_top(spr_menu_logo);
         var logo_width = sprite_get_bbox_right(spr_menu_logo) - logo_left + 1;
@@ -71,7 +73,6 @@ function main_menu_draw() {
         draw_set_colour(muted);
         draw_text(84, 488, "Flechas para elegir  /  Enter para confirmar");
     } else {
-        main_menu_draw_background(spr_menu_settings_background);
         draw_set_colour(c_white);
         draw_text_transformed(130, 43, "Configuración", 2.6, 2.6, 0);
         draw_set_colour(accent);
@@ -121,6 +122,12 @@ function main_menu_draw() {
         draw_text(back.x + 24, back.y + 10, "Volver [Esc]");
     }
 
+    matrix_set(matrix_world, previous_world);
+    if (menu_fade_alpha > 0) {
+        draw_set_colour(c_black);
+        draw_set_alpha(menu_fade_alpha);
+        draw_rectangle(0, 0, room_width, room_height, false);
+    }
     draw_set_font(previous_font);
     draw_set_alpha(previous_alpha);
     draw_set_colour(previous_colour);

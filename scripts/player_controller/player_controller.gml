@@ -16,13 +16,28 @@ function player_controller_step() {
         return;
     }
 
-    if (boss_corpius_blocks_player_input()) {
+    hurt_flash_steps = max(0, hurt_flash_steps - 1);
+    var input_blocked = boss_corpius_blocks_player_input();
+    if (input_blocked) {
         beam_charge_steps = 0;
         missile_charge_steps = 0;
         image_speed = 0;
         beam_sound_charge_update(false);
+    }
+
+    if (hurt_knockback_steps > 0 || (input_blocked && hurt_knockback_airborne)) {
+        hurt_knockback_steps = max(0, hurt_knockback_steps - 1);
+        var recoil = player_movement_step(false, true);
+        hurt_knockback_airborne = !recoil.grounded;
+        animator.update(facing_right ? 1 : -1, false, recoil.grounded, false,
+            false, PlayerIdleAim.Forward, false, recoil.jump_progress, false, false, recoil.landed);
+        player_audio_step(recoil);
         return;
     }
+    if (input_blocked) {
+        return;
+    }
+    hurt_knockback_airborne = false;
 
     player_shooting_step();
     var fire_pressed = keyboard_check_pressed(ord("Z"));
@@ -72,7 +87,7 @@ function player_controller_step() {
         var aim_ready = animator.aim_on_wall(!facing_right, player_controller_aim_style(wall_aim),
             !is_undefined(pending_shot) || shoot_pose_steps > 0);
         if (aim_ready && !is_undefined(pending_shot)) {
-            player_shooting_fire([obj_test_solid, obj_test_ramp], wall_aim, pending_shot);
+            player_shooting_fire(terrain_collision_get(), wall_aim, pending_shot);
             pending_shot = undefined;
             shoot_pose_steps = shoot_pose_duration;
         }
