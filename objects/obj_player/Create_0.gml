@@ -7,6 +7,9 @@ if (transition != noone && transition.traveller != id) {
 }
 
 player_controller_init();
+if (!instance_exists(obj_music)) {
+    instance_create_depth(0, 0, 0, obj_music);
+}
 room_transition_fire_released = false;
 room_transition_finish_ascent = false;
 camera_follow_x = undefined;

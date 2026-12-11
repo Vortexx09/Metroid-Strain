@@ -314,19 +314,20 @@ function player_movement_start_wall_jump(_wall_side) {
     spin_jump = true;
 }
 
-function player_movement_step(_fire_pressed, _knockback = false) {
+function player_movement_step(_fire_pressed, _knockback = false, _scripted_direction = undefined) {
     var jump_kind = PlayerJumpKind.None;
-    var move_left = !_knockback && keyboard_check(vk_left);
-    var move_right = !_knockback && keyboard_check(vk_right);
-    var up_pressed = !_knockback && keyboard_check_pressed(ord("W"));
-    var space_pressed = !_knockback && keyboard_check_pressed(vk_space);
+    var read_input = !_knockback && is_undefined(_scripted_direction);
+    var move_left = read_input && keyboard_check(vk_left);
+    var move_right = read_input && keyboard_check(vk_right);
+    var up_pressed = read_input && keyboard_check_pressed(ord("W"));
+    var space_pressed = read_input && keyboard_check_pressed(vk_space);
     var jump_pressed = space_pressed || up_pressed;
-    var jump_held = _knockback || keyboard_check(vk_space) || keyboard_check(ord("W"));
+    var jump_held = _knockback || (read_input && (keyboard_check(vk_space) || keyboard_check(ord("W"))));
     if (jump_held || vertical_speed >= 0) {
         room_transition_finish_ascent = false;
     }
     jump_held = jump_held || room_transition_finish_ascent;
-    var input_direction = move_right - move_left;
+    var input_direction = is_undefined(_scripted_direction) ? move_right - move_left : _scripted_direction;
     var horizontal_step = input_direction;
     var terrain = terrain_collision_get();
 
@@ -365,7 +366,7 @@ function player_movement_step(_fire_pressed, _knockback = false) {
         && (place_meeting(x, y + 1, terrain) || (ground_contact && player_movement_has_foot_anchor(terrain)));
     if (!following_ground) {
         crouching = false;
-    } else if (!_knockback && keyboard_check_pressed(ord("C"))) {
+    } else if (read_input && keyboard_check_pressed(ord("C"))) {
         crouching = !crouching;
         if (crouching) {
             horizontal_speed = 0;
@@ -578,7 +579,7 @@ function player_movement_step(_fire_pressed, _knockback = false) {
     if (following_ground || (!is_undefined(ledge_drop_clear_y) && y > ledge_drop_clear_y)) {
         ledge_drop_clear_y = undefined;
     }
-    var can_grab_ledge = is_undefined(ledge_drop_clear_y) && input_direction != 0 && !following_ground
+    var can_grab_ledge = read_input && is_undefined(ledge_drop_clear_y) && input_direction != 0 && !following_ground
         && vertical_speed >= 0 && apex_hold_steps == 0;
     if (can_grab_ledge && player_movement_try_grab_ledge(input_direction, terrain)) {
         return undefined;

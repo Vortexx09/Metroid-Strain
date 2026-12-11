@@ -44,6 +44,17 @@ function player_presentation_update_camera(_snap = false) {
         layer_x(mountains, layer_get_x(mountains) + round(view_x * 0.85) - round(previous_view_x * 0.85));
         layer_y(mountains, layer_get_y(mountains) + round(view_y * 0.85) - round(previous_view_y * 0.85));
     }
+    if (!_snap && room == rm_area_00_03) {
+        var boss = instance_find(obj_boss_corpius, 0);
+        if (boss != noone && boss.corpius_scene == CorpiusCutscene.Tremor) {
+            var time = boss.corpius_scene_time;
+            var strength = lerp(1, 4, clamp(time / 0.85, 0, 1));
+            view_x += round(sin(time * 91) * strength);
+            view_y += round(sin(time * 137) * strength);
+        } else if (boss != noone && boss.corpius_scene == CorpiusCutscene.Fall) {
+            view_y += round(36 * clamp(boss.corpius_scene_time / 0.55, 0, 1));
+        }
+    }
     camera_set_view_pos(camera, view_x, view_y);
 }
 
@@ -77,6 +88,14 @@ function player_presentation_sprite_position() {
 }
 
 function player_presentation_draw() {
+    if (arrival_cutscene_time >= 0) {
+        var standing_time = max(0, arrival_cutscene_time - arrival_fade_duration);
+        var frame = min(sprite_get_number(arrival_sprite) - 1, floor(standing_time * sprite_get_speed(arrival_sprite)));
+        draw_sprite(arrival_sprite, frame, x - 16 + sprite_get_xoffset(arrival_sprite),
+            y - 16 + sprite_get_yoffset(arrival_sprite));
+        return;
+    }
+
     var position = player_presentation_sprite_position();
     var flash_white = hurt_flash_steps > 0 && (hurt_flash_steps - 1) mod 8 >= 4;
     if (flash_white) {
@@ -91,6 +110,17 @@ function player_presentation_draw() {
 }
 
 function player_presentation_draw_hud() {
+    if (arrival_cutscene_time >= 0) {
+        var previous_colour = draw_get_colour();
+        var previous_alpha = draw_get_alpha();
+        draw_set_colour(c_black);
+        draw_set_alpha(1 - clamp(arrival_cutscene_time / arrival_fade_duration, 0, 1));
+        draw_rectangle(0, 0, display_get_gui_width(), display_get_gui_height(), false);
+        draw_set_alpha(previous_alpha);
+        draw_set_colour(previous_colour);
+        return;
+    }
+
     var previous_colour = draw_get_colour();
     draw_set_colour(missile_selected ? c_orange : c_aqua);
     var weapon_name = missile_selected ? "Misiles"

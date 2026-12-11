@@ -2,6 +2,9 @@ function player_controller_init() {
     animator = new PlayerAnimator(id);
     animator.update(0, false, true, false, false);
     player_movement_init();
+    arrival_cutscene_time = room == rm_area_00_00 ? 0 : -1;
+    arrival_fade_duration = 0.65;
+    arrival_sprite = spr_samus_standing_r;
     player_shooting_init();
     wall_aiming = false;
     wall_last_aim = undefined;
@@ -11,6 +14,16 @@ function player_controller_init() {
 }
 
 function player_controller_step() {
+    if (arrival_cutscene_time >= 0) {
+        arrival_cutscene_time += delta_time / 1000000;
+        var standing_duration = sprite_get_number(arrival_sprite) / sprite_get_speed(arrival_sprite);
+        if (arrival_cutscene_time < arrival_fade_duration + standing_duration) {
+            return;
+        }
+        arrival_cutscene_time = -1;
+        animator.update(1, false, true, false, false);
+    }
+
     if (keyboard_check_pressed(vk_escape)) {
         room_goto(rm_main_menu);
         return;

@@ -49,6 +49,7 @@ function boss_corpius_init() {
     sweep_connected = false;
     damage_flash_steps = 0;
     damage_particles = [];
+    corpius_cutscene_init();
     boss_corpius_update_sprite();
 }
 
@@ -79,6 +80,9 @@ function boss_corpius_step() {
     }
     damage_flash_steps = max(0, damage_flash_steps - 1);
     boss_corpius_update_damage_particles();
+    if (corpius_cutscene_step()) {
+        return;
+    }
     if (boss_pose == CorpiusPose.Idle && !boss_defeated) {
         var idle_frames = sprite_get_number(spr_corpius_idle);
         boss_idle_frame = (boss_idle_frame + sprite_get_speed(spr_corpius_idle) * delta_time / 1000000)
@@ -307,6 +311,9 @@ function boss_corpius_projectile_hit(_hit_x, _hit_y, _damage) {
         boss_defeated = true;
         victory_steps = 120;
         boss_pose = CorpiusPose.Idle;
+        if (corpius_scene == CorpiusCutscene.Combat) {
+            corpius_cutscene_enter(CorpiusCutscene.Defeat);
+        }
         boss_corpius_update_sprite();
     }
     return CorpiusProjectileHit.Damaged;
@@ -341,6 +348,10 @@ function boss_corpius_update_sprite() {
     }
 
     // The source poses all face left.
+    if (corpius_scene == CorpiusCutscene.Reveal) {
+        pose_sprite = spr_corpius_intro;
+        pose_frame = floor(corpius_scene_time * sprite_get_speed(pose_sprite));
+    }
     sprite_index = pose_sprite;
     image_index = min(pose_frame, sprite_get_number(pose_sprite) - 1);
     image_xscale = -boss_direction * abs(image_xscale);
@@ -351,11 +362,18 @@ function boss_corpius_draw() {
     if (boss_pose == CorpiusPose.Windup) {
         tint = merge_colour(c_white, c_aqua, 0.30);
     }
-    var flash_white = damage_flash_steps > 0 && (damage_flash_steps - 1) mod 6 >= 3;
+    var alpha = boss_hp > 0 ? 1 : 0.45;
+    if (boss_defeated && corpius_scene != CorpiusCutscene.Disabled) {
+        var visibility = corpius_scene == CorpiusCutscene.Defeat ? 1 - clamp(corpius_scene_time / 1.6, 0, 1) : 0;
+        tint = merge_colour(c_black, tint, visibility);
+        alpha = visibility;
+    }
+    var flash_white = damage_flash_steps > 0 && alpha > 0 && (damage_flash_steps - 1) mod 6 >= 3
+        && corpius_scene != CorpiusCutscene.Defeat;
     if (flash_white) {
         shader_set(shd_damage_flash);
     }
-    draw_sprite_ext(sprite_index, image_index, x, y, image_xscale, image_yscale, image_angle, tint, boss_hp > 0 ? 1 : 0.45);
+    draw_sprite_ext(sprite_index, image_index, x, y, image_xscale, image_yscale, image_angle, tint, alpha);
     if (flash_white) {
         shader_reset();
     }
@@ -370,6 +388,10 @@ function boss_corpius_draw() {
 }
 
 function boss_corpius_draw_hud() {
+    if (corpius_cutscene_active(corpius_scene)) {
+        corpius_cutscene_draw_gui();
+        return;
+    }
     if (!encounter_active || (boss_defeated && room != asset_get_index("rm_corpius_test") && victory_steps == 0)) {
         return;
     }

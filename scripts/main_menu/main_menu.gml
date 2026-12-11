@@ -25,7 +25,7 @@ function main_menu_init() {
 function main_menu_step() {
     if (menu_starting) {
         if (menu_fade_alpha >= 1) {
-            room_goto(rm_area_00_00);
+            room_goto(rm_cutscene_intro);
         } else {
             menu_fade_alpha = min(1, menu_fade_alpha + delta_time / 1000000 / menu_fade_duration);
         }
